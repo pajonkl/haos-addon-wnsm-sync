@@ -70,7 +70,7 @@ class WNSMSync:
     def fetch_measurements(self) -> Optional[List[MeasurementPoint]]:
         """Authenticate (if needed) and fetch consumption data."""
         try:
-            if not self.api_client.is_authenticated():
+            if not self.config.use_mock_data and not self.api_client.is_authenticated():
                 with_retry(
                     self.api_client.authenticate,
                     self.config.retry_count,

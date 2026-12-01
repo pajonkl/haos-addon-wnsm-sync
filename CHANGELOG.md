@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file. See [standa
 
 ### Changes
 
+* `USE_MOCK_DATA` no longer tries to authenticate against the API
 * default `UPDATE_INTERVAL` lowered from 86400 to 21600 seconds (6 h) so missing data for yesterday does not wait a whole day
 
 ## [0.4.1](https://github.com/ZakiZtraki/haos-addon-wnsm-sync/compare/v0.4.0...v0.4.1) (2026-02-24)
