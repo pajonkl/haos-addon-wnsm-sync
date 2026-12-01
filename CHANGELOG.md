@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## Unreleased
+
+### Bug Fixes
+
+* publish measurements over one MQTT connection per chunk of 50 points with QoS 1 instead of opening a new connection per message ("Client is not connected" errors, lost points)
+* retry only the chunks that failed to publish
+* after a failed sync cycle retry after 15 minutes instead of waiting for the full `UPDATE_INTERVAL`
+
+### Changes
+
+* default `UPDATE_INTERVAL` lowered from 86400 to 21600 seconds (6 h) so missing data for yesterday does not wait a whole day
+
 ## [0.4.1](https://github.com/ZakiZtraki/haos-addon-wnsm-sync/compare/v0.4.0...v0.4.1) (2026-02-24)
 
 ### Bug Fixes

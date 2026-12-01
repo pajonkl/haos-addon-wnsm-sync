@@ -27,7 +27,7 @@ class WNSMConfig:
     mqtt_username: Optional[str] = None
     mqtt_password: Optional[str] = None
     mqtt_topic: str = "smartmeter/energy/state"
-    update_interval: int = 86400
+    update_interval: int = 21600
     history_days: int = 1
     wertetyp: str = "QUARTER_HOUR"
     use_mock_data: bool = False

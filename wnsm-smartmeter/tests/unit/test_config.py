@@ -30,7 +30,7 @@ def test_valid_config():
     cfg = WNSMConfig(**REQUIRED)
     assert cfg.client_id == "my-client"
     assert cfg.mqtt_port == 1883
-    assert cfg.update_interval == 86400
+    assert cfg.update_interval == 21600
     assert cfg.wertetyp == "QUARTER_HOUR"
     assert cfg.use_mock_data is False
 

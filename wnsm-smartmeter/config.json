@@ -29,7 +29,7 @@
         "MQTT_HOST": "core-mosquitto",
         "MQTT_PORT": 1883,
         "MQTT_TOPIC": "smartmeter/energy/state",
-        "UPDATE_INTERVAL": 86400,
+        "UPDATE_INTERVAL": 21600,
         "HISTORY_DAYS": 1,
         "WERTETYP": "QUARTER_HOUR",
         "USE_MOCK_DATA": false

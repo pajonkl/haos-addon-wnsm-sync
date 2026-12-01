@@ -3,7 +3,7 @@
 import json
 import logging
 import time
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
 import paho.mqtt.publish as publish
@@ -55,15 +55,64 @@ class MQTTClient:
         """Publish a JSON-serialised dict payload."""
         return self._publish(topic, json.dumps(payload), retain)
 
+    def _measurement_payload(self, point: MeasurementPoint) -> str:
+        return json.dumps(
+            {
+                "value_kwh": point.value_kwh,
+                "timestamp": point.timestamp.isoformat(),
+                "obis_code": point.obis_code,
+                "quality": point.quality,
+            }
+        )
+
     def publish_measurement(self, point: MeasurementPoint) -> bool:
         """Publish a single MeasurementPoint as JSON."""
-        payload = {
-            "value_kwh": point.value_kwh,
-            "timestamp": point.timestamp.isoformat(),
-            "obis_code": point.obis_code,
-            "quality": point.quality,
-        }
-        return self.publish_message(self.config.mqtt_topic, payload)
+        return self._publish(
+            self.config.mqtt_topic, self._measurement_payload(point), False
+        )
+
+    def publish_measurements(
+        self, points: List[MeasurementPoint], chunk_size: int = 50
+    ) -> List[MeasurementPoint]:
+        """Publish points in chunks, one broker connection per chunk (QoS 1).
+
+        A failed chunk is retried on its own. Returns the points that could
+        not be published (empty list means everything was delivered).
+        """
+        failed: List[MeasurementPoint] = []
+        for i in range(0, len(points), chunk_size):
+            chunk = points[i : i + chunk_size]
+            msgs = [
+                {
+                    "topic": self.config.mqtt_topic,
+                    "payload": self._measurement_payload(p),
+                    "qos": 1,
+                    "retain": False,
+                }
+                for p in chunk
+            ]
+            if not self._publish_multiple(msgs):
+                failed.extend(chunk)
+        return failed
+
+    def _publish_multiple(self, msgs: List[Dict[str, Any]]) -> bool:
+        for attempt in range(self.config.retry_count + 1):
+            try:
+                publish.multiple(
+                    msgs, hostname=self._hostname, port=self._port, auth=self._auth
+                )
+                return True
+            except Exception as exc:
+                logger.warning(
+                    "Publish of %d messages failed (attempt %d/%d): %s",
+                    len(msgs),
+                    attempt + 1,
+                    self.config.retry_count + 1,
+                    exc,
+                )
+                if attempt < self.config.retry_count:
+                    time.sleep(self.config.retry_delay)
+        return False
 
     def publish_discovery(self, discovery_config: Dict[str, Any]) -> bool:
         topic = discovery_config.get("topic")
@@ -84,6 +133,7 @@ class MQTTClient:
                     hostname=self._hostname,
                     port=self._port,
                     auth=self._auth,
+                    qos=1,
                     retain=retain,
                 )
                 logger.debug("Published to %s", topic)

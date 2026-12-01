@@ -43,7 +43,7 @@ Or manually:
 | `MQTT_USERNAME` | string | | — | MQTT username (if auth required) |
 | `MQTT_PASSWORD` | string | | — | MQTT password (if auth required) |
 | `MQTT_TOPIC` | string | | `smartmeter/energy/state` | Base MQTT topic |
-| `UPDATE_INTERVAL` | int | | `86400` | Seconds between sync cycles (min 60) |
+| `UPDATE_INTERVAL` | int | | `21600` | Seconds between sync cycles (min 60) |
 | `HISTORY_DAYS` | int | | `1` | Days of history to fetch per cycle |
 | `WERTETYP` | string | | `QUARTER_HOUR` | Data resolution: `QUARTER_HOUR` or `DAY` |
 | `USE_MOCK_DATA` | bool | | `false` | Use simulated data (for testing) |
@@ -59,7 +59,7 @@ CLIENT_SECRET: "d1f784f0-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 API_KEY: "291919f1-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 ZP: "AT0010000000000000001000004392265"
 MQTT_HOST: core-mosquitto
-UPDATE_INTERVAL: 86400
+UPDATE_INTERVAL: 21600
 HISTORY_DAYS: 1
 ```
 

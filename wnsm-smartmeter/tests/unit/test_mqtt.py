@@ -2,7 +2,7 @@
 
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -137,6 +137,47 @@ def test_publish_measurement_payload_format(mock_pub):
     assert payload["obis_code"] == "1-1:1.9.0"
     assert payload["quality"] == "VAL"
     assert "2024-01-15" in payload["timestamp"]
+
+
+def _points(n):
+    return [
+        MeasurementPoint(
+            timestamp=datetime(2024, 1, 1, tzinfo=timezone.utc) + timedelta(minutes=15 * i),
+            value_kwh=0.1 * i,
+            obis_code="1-1:1.9.0",
+            quality="VAL",
+        )
+        for i in range(n)
+    ]
+
+
+@patch("paho.mqtt.publish.multiple")
+def test_publish_measurements_one_connection_per_chunk_qos1(mock_multi):
+    client = MQTTClient(make_config())
+    failed = client.publish_measurements(_points(120), chunk_size=50)
+    assert failed == []
+    assert mock_multi.call_count == 3
+    msgs = mock_multi.call_args_list[0][0][0]
+    assert len(msgs) == 50
+    assert all(m["qos"] == 1 for m in msgs)
+
+
+@patch("paho.mqtt.publish.multiple")
+def test_publish_measurements_retries_only_failed_chunk(mock_multi):
+    mock_multi.side_effect = [None, Exception("conn"), None]
+    client = MQTTClient(make_config(retry_count=1, retry_delay=0))
+    failed = client.publish_measurements(_points(100), chunk_size=50)
+    assert failed == []
+    assert mock_multi.call_count == 3
+
+
+@patch("paho.mqtt.publish.multiple")
+def test_publish_measurements_returns_failed_points(mock_multi):
+    mock_multi.side_effect = [None, Exception("conn"), Exception("conn")]
+    client = MQTTClient(make_config(retry_count=1, retry_delay=0))
+    pts = _points(100)
+    failed = client.publish_measurements(pts, chunk_size=50)
+    assert failed == pts[50:]
 
 
 # ------------------------------------------------------------------

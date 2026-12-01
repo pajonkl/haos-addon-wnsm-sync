@@ -13,6 +13,8 @@ from ..mqtt.client import MQTTClient
 from ..mqtt.discovery import HomeAssistantDiscovery
 from .utils import with_retry
 
+FAILED_CYCLE_RETRY_SECONDS = 900
+
 logger = logging.getLogger(__name__)
 
 
@@ -107,12 +109,13 @@ class WNSMSync:
 
     def publish_measurements(self, measurements: List[MeasurementPoint]) -> bool:
         logger.info("Publishing %d measurements to MQTT", len(measurements))
-        results = [
-            self.mqtt_client.publish_measurement(m) for m in measurements
-        ]
-        ok = sum(results)
-        logger.info("Published %d/%d measurements", ok, len(measurements))
-        return ok == len(measurements)
+        failed = self.mqtt_client.publish_measurements(measurements)
+        logger.info(
+            "Published %d/%d measurements",
+            len(measurements) - len(failed),
+            len(measurements),
+        )
+        return not failed
 
     def publish_status(self, status: str, error: Optional[str] = None) -> None:
         from datetime import datetime, timezone
@@ -170,9 +173,13 @@ class WNSMSync:
         self.setup_discovery()
         try:
             while True:
-                self.run_sync_cycle()
-                logger.info("Sleeping for %ds", self.config.update_interval)
-                time.sleep(self.config.update_interval)
+                ok = self.run_sync_cycle()
+                # After a failed cycle try again sooner than the full interval.
+                delay = self.config.update_interval
+                if not ok:
+                    delay = min(delay, FAILED_CYCLE_RETRY_SECONDS)
+                logger.info("Sleeping for %ds", delay)
+                time.sleep(delay)
         except KeyboardInterrupt:
             logger.info("Shutdown requested")
         finally:
